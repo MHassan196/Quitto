@@ -46,7 +46,7 @@ export default function HomeScreen() {
               <Feather name="layers" size={26} color={COLORS.sage} />
             </View>
             <Text style={styles.emptyTitle}>No games yet</Text>
-            <Text style={styles.emptyBody}>You haven't started a game yet. Tap + to add players and begin.</Text>
+            <Text style={styles.emptyBody}>You haven't started a game yet. Tap + to add players and begin</Text>
           </View>
         ) : null}
 
