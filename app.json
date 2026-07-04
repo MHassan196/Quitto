@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Quitto",
+    "slug": "quitto",
+    "scheme": "quitto",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A1917",
+    "icon": "./assets/app-icon.png",
+    "assetBundlePatterns": ["**/*"],
+    "plugins": ["expo-router", "expo-font"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.quitto.app"
+    },
+    "android": {
+      "package": "com.quitto.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/app-icon.png",
+        "backgroundColor": "#0A1917"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
