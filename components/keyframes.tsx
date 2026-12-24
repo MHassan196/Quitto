@@ -81,11 +81,11 @@ export function KeyframedCard({
   const height = width * CARD_RATIO;
   return (
     <Animated.View pointerEvents="none" style={[styles.abs, { width, height }, style, motion]}>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.hiddenBack, face ? sides.back : null]}>
+      <Animated.View style={[StyleSheet.absoluteFill, face ? sides.back : null]}>
         <PlayingCard card={back} width={width} />
       </Animated.View>
       {face ? (
-        <Animated.View style={[StyleSheet.absoluteFill, styles.hiddenBack, { transform: [{ rotateY: "180deg" }] }, sides.face]}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.mirrored, sides.face]}>
           <PlayingCard card={face} width={width} />
         </Animated.View>
       ) : null}
@@ -131,5 +131,8 @@ export function FlyingCard({
 
 const styles = StyleSheet.create({
   abs: { position: "absolute", left: 0, top: 0 },
-  hiddenBack: { backfaceVisibility: "hidden" }
+  // Past 90° the parent's rotateY shows its content mirrored, so the face is
+  // pre-mirrored to read correctly. Android ignores a parent's rotation when
+  // culling backfaces, so we swap sides by opacity instead of backfaceVisibility.
+  mirrored: { transform: [{ scaleX: -1 }] }
 });

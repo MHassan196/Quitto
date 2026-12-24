@@ -57,6 +57,7 @@ export default function AddRoundSheet({ visible, onClose, roundNumber, activePla
   const [focus, setFocus] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveWidth, setSaveWidth] = useState(0);
+  const fullWidth = useSharedValue(0);
 
   const open = useSharedValue(0);
   const drag = useSharedValue(0);
@@ -185,7 +186,7 @@ export default function AddRoundSheet({ visible, onClose, roundNumber, activePla
   const okStyle = useAnimatedStyle(() => ({ opacity: okLayer.value }));
   const badStyle = useAnimatedStyle(() => ({ opacity: badLayer.value }));
   const saveStyle = useAnimatedStyle(() => ({
-    width: saveWidth > 0 ? interpolate(morph.value, [0, 1], [saveWidth, SIZE.button]) : "100%",
+    width: interpolate(morph.value, [0, 1], [fullWidth.value, SIZE.button]),
     borderRadius: interpolate(morph.value, [0, 1], [SIZE.buttonRadius, SIZE.button / 2])
   }));
 
@@ -291,10 +292,18 @@ export default function AddRoundSheet({ visible, onClose, roundNumber, activePla
           ))}
         </View>
 
-        <View style={s.saveRow} onLayout={(event) => setSaveWidth(event.nativeEvent.layout.width)}>
+        <View
+          style={s.saveRow}
+          onLayout={(event) => {
+            fullWidth.value = event.nativeEvent.layout.width;
+            setSaveWidth(event.nativeEvent.layout.width);
+          }}
+        >
+          {saveWidth > 0 ? (
           <Pressable
             onPress={handleSave}
             disabled={!allFilled || saving}
+            style={s.savePress}
             accessibilityRole="button"
             accessibilityLabel={`Save round ${roundNumber}`}
             accessibilityState={{ disabled: !allFilled }}
@@ -314,6 +323,7 @@ export default function AddRoundSheet({ visible, onClose, roundNumber, activePla
               )}
             </Animated.View>
           </Pressable>
+          ) : null}
         </View>
       </Animated.View>
     </Modal>
@@ -411,7 +421,8 @@ const useStyles = themedStyles((p) =>
     keyMuted: { backgroundColor: "transparent", borderWidth: 0 },
     keyText: { fontFamily: FONTS.displaySemi, fontSize: 18, color: p.ink },
     keyWord: { fontFamily: FONTS.uiSemi, fontSize: 12.5, color: p.ink2 },
-    saveRow: { alignItems: "center" },
+    saveRow: { height: SIZE.button },
+    savePress: { width: "100%", alignItems: "center" },
     save: { height: SIZE.button, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, overflow: "hidden" },
     saveOn: { backgroundColor: p.ink },
     saveOff: { backgroundColor: p.sf2 },
