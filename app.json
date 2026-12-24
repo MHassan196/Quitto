@@ -5,8 +5,8 @@
     "scheme": "quitto",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#0A1917",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0E3B2D",
     "icon": "./assets/app-icon.png",
     "assetBundlePatterns": [
       "**/*"
@@ -22,8 +22,8 @@
     "android": {
       "package": "com.quitto.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/app-icon.png",
-        "backgroundColor": "#0A1917"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0E3B2D"
       }
     },
     "web": {
@@ -36,6 +36,11 @@
       "eas": {
         "projectId": "38cafc27-a417-4e7d-b813-ad72b33211dc"
       }
+    },
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0E3B2D"
     }
   }
 }

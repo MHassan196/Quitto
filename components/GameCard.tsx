@@ -1,112 +1,91 @@
 import React from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { initials } from "@/lib/format";
-import type { GameSummary } from "@/db/games";
-import { COLORS, FONT_FAMILIES, RADIUS } from "@/lib/theme";
+import type { GamePlayerRow, GameSummary } from "@/db/games";
+import { firstName } from "@/lib/format";
+import { FELT, FONTS } from "@/lib/theme";
+import { FeltPanel, Lanes } from "./Felt";
+import PlayingCard, { GREEN_BACK } from "./PlayingCard";
 
 interface GameCardProps {
   game: GameSummary;
+  players: GamePlayerRow[];
   onPress: () => void;
 }
 
-export default function GameCard({ game, onPress }: GameCardProps) {
-  const isLive = game.status === "active";
+/** Home's feature card: the most recent live game on a compact felt table. */
+export default function GameCard({ game, players, onPress }: GameCardProps) {
+  const stillIn = players.filter((p) => !p.is_eliminated);
+  const leader = stillIn.length > 0 ? stillIn.reduce((min, p) => (p.running_total < min.running_total ? p : min)) : null;
 
   return (
-    <Pressable onPress={onPress} style={styles.card}>
-      <View style={styles.headerRow}>
-        <Text style={styles.title} numberOfLines={1}>
-          {game.name}
-        </Text>
-        <Feather name="chevron-right" size={16} color={COLORS.sage} />
-      </View>
-
-      <View style={styles.footerRow}>
-        <View style={styles.avatarStack}>
-          {game.player_names.slice(0, 5).map((name, index) => (
-            <View key={`${name}-${index}`} style={[styles.avatar, index > 0 && styles.avatarOverlap]}>
-              <Text style={styles.avatarText}>{initials(name)}</Text>
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.statusBlock}>
-          <Text style={styles.metaText}>{isLive ? `ROUND ${game.round_count}` : `${game.round_count} ROUNDS`}</Text>
-          {isLive ? (
-            <Text style={[styles.statusText, { color: COLORS.gold }]}>
-              {game.leader_name ? `${game.leader_name} leads` : "Just started"}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Continue ${game.name}`}>
+      <FeltPanel style={styles.card}>
+        <View style={styles.top}>
+          <View style={styles.titleBlock}>
+            <Text style={styles.name} numberOfLines={1}>
+              {game.name}
             </Text>
-          ) : (
-            <Text style={[styles.statusText, { color: COLORS.goldSoft }]}>{game.winner_name} won</Text>
-          )}
+            <Text style={styles.meta}>
+              Round {game.round_count} · {stillIn.length} of {players.length} still in
+            </Text>
+          </View>
+          <View style={styles.cards}>
+            <PlayingCard card={GREEN_BACK} width={28} style={[styles.cardA, { transform: [{ rotate: "-8deg" }] }]} />
+            <PlayingCard card={GREEN_BACK} width={28} style={[styles.cardB, { transform: [{ rotate: "6deg" }] }]} />
+          </View>
         </View>
-      </View>
+        <Lanes
+          lanes={players.map((p) => ({
+            id: p.id,
+            name: p.player_name,
+            seat: p.sort_order,
+            value: p.final_score ?? p.running_total,
+            out: p.is_eliminated === 1
+          }))}
+        />
+        <View style={styles.bottom}>
+          <Text style={styles.leader} numberOfLines={1}>
+            {leader && game.round_count > 0 ? (
+              <>
+                <Text style={styles.leaderName}>{firstName(leader.player_name)}</Text> leads at {leader.running_total}
+              </>
+            ) : (
+              "Just started"
+            )}
+          </Text>
+          <View style={styles.go}>
+            <Text style={styles.goText}>Continue</Text>
+            <Feather name="chevron-right" size={14} color={FELT.felt} />
+          </View>
+        </View>
+      </FeltPanel>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: RADIUS.card,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    marginBottom: 12
-  },
-  headerRow: {
+  card: { marginTop: 12, paddingTop: 13, paddingBottom: 10 },
+  top: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+  titleBlock: { flex: 1, minWidth: 0 },
+  name: { fontFamily: FONTS.displayBold, fontSize: 18, letterSpacing: -0.36, color: FELT.text },
+  meta: { fontFamily: FONTS.ui, fontSize: 11.5, color: FELT.mute, marginTop: 2 },
+  cards: { width: 52, height: 44 },
+  cardA: { position: "absolute", right: 13, top: 0 },
+  cardB: { position: "absolute", right: 0, top: 2 },
+  bottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  leader: { flex: 1, fontFamily: FONTS.ui, fontSize: 12, color: FELT.mute },
+  leaderName: { fontFamily: FONTS.uiSemi, color: "#fff" },
+  go: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 8
+    gap: 2,
+    height: 26,
+    paddingLeft: 11,
+    paddingRight: 9,
+    borderRadius: 8,
+    backgroundColor: "#fff"
   },
-  title: {
-    flex: 1,
-    paddingRight: 8,
-    fontFamily: FONT_FAMILIES.bodySemi,
-    color: COLORS.ivory,
-    fontSize: 16
-  },
-  footerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between"
-  },
-  avatarStack: {
-    flexDirection: "row"
-  },
-  avatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: COLORS.surfaceRaised,
-    borderWidth: 1,
-    borderColor: COLORS.background,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  avatarOverlap: {
-    marginLeft: -8
-  },
-  avatarText: {
-    fontFamily: FONT_FAMILIES.bodySemi,
-    color: COLORS.ivory,
-    fontSize: 10
-  },
-  statusBlock: {
-    alignItems: "flex-end"
-  },
-  metaText: {
-    fontFamily: FONT_FAMILIES.mono,
-    fontSize: 10,
-    color: COLORS.sageDim,
-    letterSpacing: 0.7
-  },
-  statusText: {
-    marginTop: 2,
-    fontFamily: FONT_FAMILIES.bodyMed,
-    fontSize: 12
-  }
+  goText: { fontFamily: FONTS.uiSemi, fontSize: 12, color: FELT.felt }
 });
+

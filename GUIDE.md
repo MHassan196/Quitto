@@ -22,11 +22,18 @@ quitto/
 │       ├── history.tsx           5. Round History
 │       └── game-over.tsx         6. Game Over
 ├── components/
-│   ├── AddRoundSheet.tsx         4. Add Round (bottom sheet over Game Board)
-│   ├── PlayerRing.tsx            Circular progress ring (SVG)
+│   ├── AddRoundSheet.tsx         4. Add Round (bottom sheet with number pad)
 │   ├── PlayerBoardRow.tsx        One player row on the Game Board
-│   ├── LedgerTable.tsx           Spreadsheet-style ledger for Round History
-│   └── GameCard.tsx              Home screen game summary card
+│   ├── LedgerTable.tsx           Ledger for Round History
+│   ├── GameCard.tsx              Home feature card (live game on felt)
+│   ├── PlayingCard.tsx           SVG playing cards (faces and backs)
+│   ├── Felt.tsx                  Felt panel, race-to-100 lanes, deck, muck
+│   ├── Odometer.tsx              Rolling-digit score counter
+│   ├── PenaltyTakeover.tsx       Full-screen failed-quit moment
+│   ├── WinnerTakeover.tsx        Full-screen winner moment
+│   ├── Overlays.tsx              In-app island alert, toast, action sheet
+│   ├── SplashIntro.tsx           Deck-fan intro after the splash screen
+│   └── ui.tsx, keyframes.tsx, transitions.ts   Shared primitives and motion
 ├── db/
 │   ├── schema.ts                 SQLite connection + CREATE TABLE migrations
 │   ├── players.ts                Master player list (dedup by name)
@@ -36,7 +43,10 @@ quitto/
 ├── lib/
 │   ├── scoring.ts                Pure scoring engine (the rules live here)
 │   ├── scoring.test.ts           18 unit tests covering every rule
-│   └── format.ts                 initials(), status captions, ring color/progress
+│   ├── format.ts                 initials(), status captions, lane progress
+│   ├── theme.ts                  Light/dark tokens, felt, accents, seat colors, fonts
+│   ├── motion.ts                 Shared easing curves
+│   └── haptics.ts                Best-effort haptic feedback
 ├── app.json, babel.config.js, metro.config.js, tailwind.config.js
 ├── tsconfig.json, jest.config.js, package.json
 └── GUIDE.md                      This file
@@ -181,10 +191,9 @@ npm run test:watch   # re-runs on file changes
 
 ## 4. Extending it
 
-- **Styling:** all visual tokens (colors, radii, fonts) live in
-  `tailwind.config.js` — change them there rather than hunting through
-  components, since every screen references the same Tailwind class names
-  (`bg-surface`, `text-gold`, `rounded-cardSm`, etc.).
+- **Styling:** all visual tokens (light/dark colors, felt, accents, seat colors,
+  fonts, sizes) live in `lib/theme.ts`, and the animation curves live in
+  `lib/motion.ts`. Screens read the current scheme through `themedStyles()`.
 - **Rules:** if the house rules ever change (a different penalty amount, a
   different snap-back value, etc.), every constant lives at the top of
   `lib/scoring.ts` (`ELIMINATION_THRESHOLD`, `SNAP_BACK_VALUE`,

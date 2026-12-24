@@ -1,14 +1,28 @@
 import React, { useCallback, useState } from "react";
-import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
-import { Feather } from "@expo/vector-icons";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import Animated from "react-native-reanimated";
 import { getGame, getGamePlayers, getRoundCount, Game, GamePlayerRow } from "@/db/games";
-import { initials } from "@/lib/format";
-import { COLORS, FONT_FAMILIES, RADIUS } from "@/lib/theme";
+import { laneProgress } from "@/lib/format";
+import { ACCENT, FELT, FONTS, SIZE, seatColor, themedStyles, usePalette } from "@/lib/theme";
+import { FeltPanel } from "@/components/Felt";
+import PlayingCard, { ACE_OF_SPADES, GREEN_BACK } from "@/components/PlayingCard";
+import { riseIn } from "@/components/transitions";
+import { Avatar, Button, Divider, Group, NavBar, SectionLabel, useLift } from "@/components/ui";
+
+const FAN = [
+  { r: -18, x: -54, y: 10 },
+  { r: -8, x: -26, y: 2 },
+  { r: 16, x: 54, y: 10 }
+];
+const CARD_W = 96;
 
 export default function GameOverScreen() {
   const router = useRouter();
+  const s = useStyles();
+  const palette = usePalette();
+  const lift = useLift();
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const [game, setGame] = useState<Game | null>(null);
@@ -24,7 +38,7 @@ export default function GameOverScreen() {
     }, [id])
   );
 
-  if (!game) return <View style={styles.loadingState} />;
+  if (!game) return <View style={s.safeArea} />;
 
   const winner = players.find((player) => player.player_id === game.winner_player_id) ?? null;
   const eliminatedOrdered = players
@@ -38,204 +52,87 @@ export default function GameOverScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.hero}>
-          <View style={styles.awardBadge}>
-            <Feather name="award" size={38} color={COLORS.gold} />
+    <SafeAreaView style={s.safeArea}>
+      <NavBar title="Game over" />
+      <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
+        <FeltPanel style={s.hero} radius={20}>
+          <View style={s.fan}>
+            {FAN.map((c, i) => (
+              <PlayingCard
+                key={i}
+                card={GREEN_BACK}
+                width={CARD_W}
+                style={[s.fanCard, { transform: [{ rotate: `${c.r}deg` }, { translateX: c.x }, { translateY: c.y }] }]}
+              />
+            ))}
+            <PlayingCard card={ACE_OF_SPADES} width={CARD_W} style={[s.fanCard, { transform: [{ rotate: "-1deg" }] }]} />
+            {winner ? <Avatar name={winner.player_name} seat={winner.sort_order} ringColor={FELT.felt} style={s.badge} /> : null}
           </View>
-          <Text style={styles.title}>{winner?.player_name ?? "Game Over"}</Text>
-          <Text style={styles.subtitle}>
-            Wins the table - {roundCount} round{roundCount === 1 ? "" : "s"} played
+          <Text style={s.title} numberOfLines={1} accessibilityRole="header">
+            {winner?.player_name ?? "Game over"}
           </Text>
-        </View>
+          <Text style={s.subtitle}>
+            Wins the table · {roundCount} round{roundCount === 1 ? "" : "s"} played
+          </Text>
+        </FeltPanel>
 
-        <Text style={styles.sectionLabel}>FINAL STANDINGS - ORDERED BY ROUND ELIMINATED</Text>
-
-        {standings.map((player, index) => {
-          const isWinner = player.player_id === game.winner_player_id;
-          return (
-            <View
-              key={player.id}
-              style={[
-                styles.standingRow,
-                {
-                  borderColor: isWinner ? "rgba(212,169,76,0.35)" : COLORS.line,
-                  backgroundColor: isWinner ? "rgba(212,169,76,0.08)" : COLORS.surface
-                }
-              ]}
-            >
-              <Text style={styles.rank}>{String(index + 1).padStart(2, "0")}</Text>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{initials(player.player_name)}</Text>
-              </View>
-              <View style={styles.standingContent}>
-                <Text
-                  style={[
-                    styles.playerName,
-                    {
-                      textDecorationLine: isWinner ? "none" : "line-through"
-                    }
-                  ]}
-                >
-                  {player.player_name}
-                </Text>
-                <Text style={styles.standingMeta}>{isWinner ? "LAST PLAYER STANDING" : `ELIMINATED - ROUND ${player.eliminated_at_round}`}</Text>
-              </View>
-              <Text style={[styles.score, { color: isWinner ? COLORS.goldSoft : COLORS.brick }]}>
-                {player.final_score ?? player.running_total}
-              </Text>
-            </View>
-          );
-        })}
+        <SectionLabel left="Final standings" />
+        <Group>
+          {standings.map((player, index) => {
+            const isWinner = player.id === winner?.id;
+            const score = player.final_score ?? player.running_total;
+            return (
+              <Animated.View key={player.id} entering={riseIn(200 + index * 60)} style={s.row}>
+                {index > 0 ? <Divider /> : null}
+                <Text style={[s.rank, index === 0 && { color: ACCENT.amber }]}>{index + 1}</Text>
+                <Avatar name={player.player_name} seat={player.sort_order} />
+                <View style={s.main}>
+                  <Text style={s.name} numberOfLines={1}>
+                    {player.player_name}
+                  </Text>
+                  {isWinner ? (
+                    <View style={s.bar}>
+                      <View style={[s.barFill, { width: `${laneProgress(score) * 100}%`, backgroundColor: seatColor(player.sort_order) }]} />
+                    </View>
+                  ) : (
+                    <Text style={s.caption}>Out · round {player.eliminated_at_round}</Text>
+                  )}
+                </View>
+                <Text style={[s.score, { color: isWinner ? palette.ink : ACCENT.red }]}>{score}</Text>
+              </Animated.View>
+            );
+          })}
+        </Group>
       </ScrollView>
 
-      <View style={styles.footer}>
-        <Pressable onPress={() => router.push("/")} style={styles.homeButton}>
-          <Feather name="home" size={18} color={COLORS.sage} />
-        </Pressable>
-        <Pressable onPress={handleRematch} style={styles.newGameButton}>
-          <Feather name="rotate-ccw" size={16} color={COLORS.darkText} />
-          <Text style={styles.newGameText}>New Game</Text>
-        </Pressable>
+      <View style={s.dock}>
+        <Button icon="home" variant="secondary" onPress={() => router.push("/")} style={[s.home, lift]} />
+        <Button label="Rematch" icon="rotate-ccw" onPress={handleRematch} style={[s.rematch, lift]} />
       </View>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background
-  },
-  loadingState: {
-    flex: 1,
-    backgroundColor: COLORS.background
-  },
-  scroll: {
-    flex: 1
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 24,
-    paddingBottom: 24
-  },
-  hero: {
-    alignItems: "center",
-    marginBottom: 24
-  },
-  awardBadge: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-    borderWidth: 1,
-    backgroundColor: COLORS.surfaceRaised,
-    borderColor: "rgba(212,169,76,0.4)"
-  },
-  title: {
-    fontFamily: FONT_FAMILIES.display,
-    color: COLORS.ivory,
-    fontSize: 24,
-    textAlign: "center"
-  },
-  subtitle: {
-    marginTop: 6,
-    fontFamily: FONT_FAMILIES.body,
-    color: COLORS.sage,
-    fontSize: 13,
-    textAlign: "center"
-  },
-  sectionLabel: {
-    fontFamily: FONT_FAMILIES.mono,
-    color: COLORS.sageDim,
-    fontSize: 10.5,
-    letterSpacing: 1.5,
-    marginBottom: 12
-  },
-  standingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderRadius: RADIUS.cardSm,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    marginBottom: 10
-  },
-  rank: {
-    width: 24,
-    fontFamily: FONT_FAMILIES.mono,
-    fontSize: 12,
-    color: COLORS.sageDim
-  },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.surfaceRaised,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  avatarText: {
-    fontFamily: FONT_FAMILIES.bodySemi,
-    color: COLORS.ivory,
-    fontSize: 11
-  },
-  standingContent: {
-    flex: 1
-  },
-  playerName: {
-    fontFamily: FONT_FAMILIES.bodyMed,
-    color: COLORS.ivory,
-    fontSize: 14.5
-  },
-  standingMeta: {
-    marginTop: 4,
-    fontFamily: FONT_FAMILIES.mono,
-    fontSize: 10,
-    letterSpacing: 0.7,
-    color: COLORS.sageDim
-  },
-  score: {
-    fontFamily: FONT_FAMILIES.monoBold,
-    fontSize: 16
-  },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 24,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.line
-  },
-  homeButton: {
-    width: 56,
-    height: 56,
-    borderRadius: RADIUS.cardSm,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  newGameButton: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: RADIUS.cardSm,
-    paddingVertical: 16,
-    backgroundColor: COLORS.gold
-  },
-  newGameText: {
-    fontFamily: FONT_FAMILIES.bodySemi,
-    color: COLORS.darkText,
-    fontSize: 15
-  }
-});
+const useStyles = themedStyles((p) =>
+  StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: p.bg },
+    scrollContent: { paddingBottom: 110 },
+    hero: { marginTop: 2, paddingTop: 16, paddingBottom: 16, alignItems: "center" },
+    fan: { height: 160, width: "100%" },
+    fanCard: { position: "absolute", left: "50%", marginLeft: -CARD_W / 2, top: 6 },
+    badge: { position: "absolute", left: "50%", marginLeft: -(SIZE.avatar + 4) / 2, bottom: 6 },
+    title: { marginTop: 10, fontFamily: FONTS.display, fontSize: 26, letterSpacing: -0.78, color: FELT.text },
+    subtitle: { marginTop: 1, fontFamily: FONTS.ui, fontSize: 12.5, color: FELT.mute },
+    row: { height: SIZE.row, flexDirection: "row", alignItems: "center", gap: 11, paddingHorizontal: 14 },
+    rank: { width: 14, textAlign: "center", fontFamily: FONTS.displayBold, fontSize: 14, color: p.ink3 },
+    main: { flex: 1, minWidth: 0 },
+    name: { fontFamily: FONTS.uiSemi, fontSize: 14.5, color: p.ink },
+    caption: { fontFamily: FONTS.ui, fontSize: 11.5, color: p.ink3, marginTop: 1 },
+    bar: { height: 3, borderRadius: 2, backgroundColor: p.hair, marginTop: 5, overflow: "hidden" },
+    barFill: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 2 },
+    score: { minWidth: 44, textAlign: "right", fontFamily: FONTS.displayBold, fontSize: 18, letterSpacing: -0.54 },
+    dock: { position: "absolute", left: SIZE.pageX, right: SIZE.pageX, bottom: 24, flexDirection: "row", gap: 8 },
+    home: { width: SIZE.button, paddingHorizontal: 0 },
+    rematch: { flex: 1 }
+  })
+);
