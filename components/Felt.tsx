@@ -57,6 +57,7 @@ export function Lanes({
 }) {
   const [width, setWidth] = useState(0);
   const height = lanes.length * LANE_HEIGHT;
+  const names = lanes.map((lane) => lane.name);
   const snapX = width * (SNAP_BACK_VALUE / ELIMINATION_THRESHOLD);
 
   return (
@@ -67,7 +68,7 @@ export function Lanes({
             <Guide x={snapX} height={height} dashed label="70" />
             <Guide x={width} height={height} label="100" pulseKey={pulseKey} />
             {lanes.map((lane, index) => (
-              <Lane key={lane.id} lane={lane} width={width} delay={raceIn ? index * 80 : 0} raceIn={raceIn} />
+              <Lane key={lane.id} lane={lane} peers={names} width={width} delay={raceIn ? index * 80 : 0} raceIn={raceIn} />
             ))}
           </>
         ) : null}
@@ -119,7 +120,7 @@ function Guide({ x, height, dashed, label, pulseKey }: { x: number; height: numb
   );
 }
 
-function Lane({ lane, width, delay, raceIn }: { lane: LaneEntry; width: number; delay: number; raceIn: boolean }) {
+function Lane({ lane, peers, width, delay, raceIn }: { lane: LaneEntry; peers: string[]; width: number; delay: number; raceIn: boolean }) {
   const reduceMotion = useReducedMotion();
   const target = laneProgress(lane.value);
   const progress = useSharedValue(raceIn && !reduceMotion ? 0 : target);
@@ -163,7 +164,7 @@ function Lane({ lane, width, delay, raceIn }: { lane: LaneEntry; width: number; 
       <Animated.View style={[styles.trail, trailStyle]} />
       <Animated.View style={[styles.marker, { backgroundColor: color }, marker]}>
         <Text style={styles.markerText} allowFontScaling={false}>
-          {initials(lane.name)}
+          {initials(lane.name, peers)}
         </Text>
       </Animated.View>
     </View>

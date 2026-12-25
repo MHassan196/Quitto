@@ -17,6 +17,7 @@ quitto/
 │   ├── _layout.tsx              Root layout: fonts, DB migration, Stack nav
 │   ├── index.tsx                 1. Home
 │   ├── new-game.tsx              2. New Game
+│   ├── summary.tsx               7. Summary (all games: totals, leaderboard, results)
 │   └── game/[id]/
 │       ├── index.tsx             3. Game Board
 │       ├── history.tsx           5. Round History
@@ -39,11 +40,12 @@ quitto/
 │   ├── players.ts                Master player list (dedup by name)
 │   ├── games.ts                  Games, game_players, commitRound, undoLastRound
 │   ├── rounds.ts                 Round history / ledger queries
+│   ├── stats.ts                  Totals and per-player stats for the Summary screen
 │   └── id.ts                     Local id generator
 ├── lib/
 │   ├── scoring.ts                Pure scoring engine (the rules live here)
 │   ├── scoring.test.ts           18 unit tests covering every rule
-│   ├── format.ts                 initials(), status captions, lane progress
+│   ├── format.ts                 initials() (unique per table), status captions, lane progress
 │   ├── theme.ts                  Light/dark tokens, felt, accents, seat colors, fonts
 │   ├── motion.ts                 Shared easing curves
 │   └── haptics.ts                Best-effort haptic feedback

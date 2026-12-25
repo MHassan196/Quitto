@@ -12,7 +12,7 @@ import { EASE } from "@/lib/motion";
 import { SNAP_BACK_VALUE } from "@/lib/scoring";
 import { ACCENT, FONTS, SIZE, themedStyles, usePalette } from "@/lib/theme";
 import LedgerTable from "@/components/LedgerTable";
-import { Avatar, Divider, Group, IconButton, NavBar } from "@/components/ui";
+import { Avatar, Divider, Group, IconButton, NavBar, Peers } from "@/components/ui";
 
 type Tab = "ledger" | "rounds";
 
@@ -39,57 +39,59 @@ export default function RoundHistoryScreen() {
   const subtitle = game ? `${game.name} · ${rounds.length} round${rounds.length === 1 ? "" : "s"}` : undefined;
 
   return (
-    <SafeAreaView style={s.safeArea}>
-      <NavBar left={<IconButton icon="chevron-left" label="Back" onPress={() => router.back()} />} title="History" subtitle={subtitle} />
+    <Peers names={players.map((p) => p.player_name)}>
+      <SafeAreaView style={s.safeArea}>
+        <NavBar left={<IconButton icon="chevron-left" label="Back" onPress={() => router.back()} />} title="History" subtitle={subtitle} />
 
-      <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
-        <Totals players={players} />
+        <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
+          <Totals players={players} />
 
-        {rounds.length === 0 ? (
-          <Text style={s.empty}>No rounds played yet.</Text>
-        ) : (
-          <>
-            <Segmented value={tab} onChange={setTab} />
-            {tab === "ledger" ? (
-              <>
+          {rounds.length === 0 ? (
+            <Text style={s.empty}>No rounds played yet.</Text>
+          ) : (
+            <>
+              <Segmented value={tab} onChange={setTab} />
+              {tab === "ledger" ? (
+                <>
+                  <Group>
+                    <LedgerTable players={players} rounds={rounds} />
+                  </Group>
+                  <View style={s.legend}>
+                    <Text style={s.legendText}>
+                      <Text style={s.legendZero}>0</Text> lowest
+                    </Text>
+                    <View style={s.legendItem}>
+                      <Text style={[s.tag, s.tagRed]}>+25</Text>
+                      <Text style={s.legendText}>failed quit</Text>
+                    </View>
+                    <View style={s.legendItem}>
+                      <Text style={[s.tag, s.tagAmber]}>→{SNAP_BACK_VALUE}</Text>
+                      <Text style={s.legendText}>exactly 100</Text>
+                    </View>
+                  </View>
+                </>
+              ) : (
                 <Group>
-                  <LedgerTable players={players} rounds={rounds} />
+                  {rounds
+                    .slice()
+                    .reverse()
+                    .map((round, index) => (
+                      <RoundRecap
+                        key={round.id}
+                        round={round}
+                        players={players}
+                        first={index === 0}
+                        open={expandedRoundId === round.id}
+                        onToggle={() => setExpandedRoundId(expandedRoundId === round.id ? null : round.id)}
+                      />
+                    ))}
                 </Group>
-                <View style={s.legend}>
-                  <Text style={s.legendText}>
-                    <Text style={s.legendZero}>0</Text> lowest
-                  </Text>
-                  <View style={s.legendItem}>
-                    <Text style={[s.tag, s.tagRed]}>+25</Text>
-                    <Text style={s.legendText}>failed quit</Text>
-                  </View>
-                  <View style={s.legendItem}>
-                    <Text style={[s.tag, s.tagAmber]}>→{SNAP_BACK_VALUE}</Text>
-                    <Text style={s.legendText}>exactly 100</Text>
-                  </View>
-                </View>
-              </>
-            ) : (
-              <Group>
-                {rounds
-                  .slice()
-                  .reverse()
-                  .map((round, index) => (
-                    <RoundRecap
-                      key={round.id}
-                      round={round}
-                      players={players}
-                      first={index === 0}
-                      open={expandedRoundId === round.id}
-                      onToggle={() => setExpandedRoundId(expandedRoundId === round.id ? null : round.id)}
-                    />
-                  ))}
-              </Group>
-            )}
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+              )}
+            </>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </Peers>
   );
 }
 

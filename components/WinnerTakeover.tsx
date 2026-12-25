@@ -101,13 +101,12 @@ export default function WinnerTakeover({
     { at: 2, x: 0, y: -16, rotateY: 180, scale: 1.1, rotate: -2 }
   ];
   const badgeStyle = useAnimatedStyle(() => ({ opacity: badge.value, transform: [{ scale: 0.5 + 0.5 * badge.value }] }));
-  const line = (delay: number) => ({
-    opacity: interpolate(text.value, [delay, delay + 0.6], [0, 1], "clamp"),
-    transform: [{ translateY: interpolate(text.value, [delay, delay + 0.6], [14, 0], "clamp") }]
-  });
-  const nameStyle = useAnimatedStyle(() => line(0));
-  const subStyle = useAnimatedStyle(() => line(0.15));
-  const buttonStyle = useAnimatedStyle(() => line(0.35));
+  // Animated styles run on the UI thread, so any helper they call must be a
+  // worklet too. A plain JS helper here threw on the UI thread and closed the
+  // app the moment someone won.
+  const nameStyle = useAnimatedStyle(() => riseLine(text.value, 0));
+  const subStyle = useAnimatedStyle(() => riseLine(text.value, 0.15));
+  const buttonStyle = useAnimatedStyle(() => riseLine(text.value, 0.35));
 
   return (
     <Animated.View style={[styles.shell, shell]} accessibilityViewIsModal>
@@ -141,6 +140,15 @@ export default function WinnerTakeover({
       </Animated.View>
     </Animated.View>
   );
+}
+
+/** One line of the winner text: fades and rises in once `t` passes `delay`. */
+function riseLine(t: number, delay: number) {
+  "worklet";
+  return {
+    opacity: interpolate(t, [delay, delay + 0.6], [0, 1], "clamp"),
+    transform: [{ translateY: interpolate(t, [delay, delay + 0.6], [14, 0], "clamp") }]
+  };
 }
 
 function SideCard({

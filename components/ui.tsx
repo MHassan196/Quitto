@@ -1,4 +1,4 @@
-import React from "react";
+import React, { createContext, useContext } from "react";
 import { Pressable, PressableProps, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
@@ -48,6 +48,14 @@ export function PressScale({
   );
 }
 
+/** The names sitting at the same table, so avatars keep their initials
+ * distinct (Hassan "HS" next to Hasnain "HN" instead of two "HA"s). */
+const PeersContext = createContext<readonly string[]>([]);
+
+export function Peers({ names, children }: { names: readonly string[]; children: React.ReactNode }) {
+  return <PeersContext.Provider value={names}>{children}</PeersContext.Provider>;
+}
+
 export function Avatar({
   name,
   seat,
@@ -61,6 +69,7 @@ export function Avatar({
   ringColor?: string;
   style?: StyleProp<ViewStyle>;
 }) {
+  const peers = useContext(PeersContext);
   const box = size === "xs" ? SIZE.avatarXs : size === "lg" ? SIZE.avatarLg : SIZE.avatar;
   const fontSize = size === "xs" ? 8.5 : size === "lg" ? 12.5 : 10.5;
   const ring = ringColor ? { borderWidth: size === "lg" ? 3 : 2, borderColor: ringColor } : null;
@@ -75,7 +84,7 @@ export function Avatar({
       ]}
     >
       <Text style={[avatarStyles.text, { fontSize }]} allowFontScaling={false}>
-        {initials(name)}
+        {initials(name, peers)}
       </Text>
     </View>
   );

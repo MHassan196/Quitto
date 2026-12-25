@@ -20,7 +20,7 @@ import { EASE } from "@/lib/motion";
 import { FELT, FONTS, SIZE, themedStyles, usePalette } from "@/lib/theme";
 import Odometer from "@/components/Odometer";
 import PlayingCard, { GREEN_BACK } from "@/components/PlayingCard";
-import { Avatar, Button, Divider, Group, IconButton, NavBar, PressScale, SectionLabel, useLift } from "@/components/ui";
+import { Avatar, Button, Divider, Group, IconButton, NavBar, Peers, PressScale, SectionLabel, useLift } from "@/components/ui";
 import { glide, growIn, slideOutCollapse } from "@/components/transitions";
 
 const OVAL_W = 250;
@@ -100,116 +100,118 @@ export default function NewGameScreen() {
   const seatCount = roster.length < 8 ? Math.max(4, roster.length + 1) : roster.length;
 
   return (
-    <SafeAreaView style={s.safeArea}>
-      <NavBar left={<IconButton icon="x" label="Close" onPress={() => router.back()} />} title="New game" />
+    <Peers names={[...roster, ...availableQuickAdd.map((player) => player.name)]}>
+      <SafeAreaView style={s.safeArea}>
+        <NavBar left={<IconButton icon="x" label="Close" onPress={() => router.back()} />} title="New game" />
 
-      <ScrollView contentContainerStyle={s.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View style={s.pad}>
-          <TextInput
-            value={gameName}
-            onChangeText={setGameName}
-            onFocus={() => setNameFocused(true)}
-            onBlur={() => setNameFocused(false)}
-            placeholder="Game name (optional)"
-            placeholderTextColor={palette.ink3}
-            style={[s.nameField, nameFocused && s.fieldFocused]}
-            accessibilityLabel="Game name"
-          />
-        </View>
-
-        <View style={s.oval}>
-          <View style={s.table}>
-            <View style={s.tableLine} />
+        <ScrollView contentContainerStyle={s.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={s.pad}>
+            <TextInput
+              value={gameName}
+              onChangeText={setGameName}
+              onFocus={() => setNameFocused(true)}
+              onBlur={() => setNameFocused(false)}
+              placeholder="Game name (optional)"
+              placeholderTextColor={palette.ink3}
+              style={[s.nameField, nameFocused && s.fieldFocused]}
+              accessibilityLabel="Game name"
+            />
           </View>
-          <View style={s.center} pointerEvents="none">
-            <PlayingCard card={GREEN_BACK} width={24} style={{ transform: [{ rotate: "-6deg" }] }} />
-            <View>
-              <Odometer value={shownCount} fontSize={22} fontFamily={FONTS.display} color={FELT.text} />
-              <Text style={s.seatedLabel}>SEATED</Text>
+
+          <View style={s.oval}>
+            <View style={s.table}>
+              <View style={s.tableLine} />
             </View>
+            <View style={s.center} pointerEvents="none">
+              <PlayingCard card={GREEN_BACK} width={24} style={{ transform: [{ rotate: "-6deg" }] }} />
+              <View>
+                <Odometer value={shownCount} fontSize={22} fontFamily={FONTS.display} color={FELT.text} />
+                <Text style={s.seatedLabel}>SEATED</Text>
+              </View>
+            </View>
+            {Array.from({ length: seatCount }).map((_, index) => {
+              const name = roster[index];
+              const { x, y } = seatPosition(index, seatCount);
+              if (!name) {
+                return <EmptySeat key={`empty-${index}`} x={x} y={y} onPress={() => addField.current?.focus()} />;
+              }
+              return (
+                <Seat
+                  key={name}
+                  name={name}
+                  seat={index}
+                  x={x}
+                  y={y}
+                  arrival={firstRender.current ? "arc" : "pop"}
+                  order={index}
+                />
+              );
+            })}
           </View>
-          {Array.from({ length: seatCount }).map((_, index) => {
-            const name = roster[index];
-            const { x, y } = seatPosition(index, seatCount);
-            if (!name) {
-              return <EmptySeat key={`empty-${index}`} x={x} y={y} onPress={() => addField.current?.focus()} />;
-            }
-            return (
-              <Seat
-                key={name}
-                name={name}
-                seat={index}
-                x={x}
-                y={y}
-                arrival={firstRender.current ? "arc" : "pop"}
-                order={index}
-              />
-            );
-          })}
+
+          <View style={[s.pad, s.addRow]}>
+            <TextInput
+              ref={addField}
+              value={nameInput}
+              onChangeText={setNameInput}
+              onSubmitEditing={() => addPlayer(nameInput)}
+              onFocus={() => setAddFocused(true)}
+              onBlur={() => setAddFocused(false)}
+              blurOnSubmit={false}
+              placeholder="Player name"
+              placeholderTextColor={palette.ink3}
+              returnKeyType="done"
+              style={[s.field, addFocused && s.fieldFocused]}
+              accessibilityLabel="Player name"
+            />
+            <PressScale onPress={() => addPlayer(nameInput)} style={s.addButton} accessibilityRole="button" accessibilityLabel="Add player" silent>
+              <Feather name="plus" size={16} color={palette.bg} />
+            </PressScale>
+          </View>
+
+          {availableQuickAdd.length > 0 ? (
+            <>
+              <SectionLabel left="Regulars" />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.pills} keyboardShouldPersistTaps="handled">
+                {availableQuickAdd.map((player, index) => (
+                  <PressScale key={player.id} onPress={() => addPlayer(player.name)} style={s.pill} accessibilityRole="button" accessibilityLabel={`Add ${player.name}`} silent>
+                    <Avatar name={player.name} seat={roster.length + index} size="xs" />
+                    <Text style={s.pillText}>{player.name}</Text>
+                  </PressScale>
+                ))}
+              </ScrollView>
+            </>
+          ) : null}
+
+          <SectionLabel left="At the table" right={<Odometer value={roster.length} fontSize={11} fontFamily={FONTS.uiSemi} color={palette.ink3} />} />
+          {roster.length === 0 ? <Text style={s.helper}>Add at least 2 players to start.</Text> : null}
+          {roster.length > 0 ? (
+            <Group>
+              <LayoutAnimationConfig skipEntering>
+                {roster.map((name, index) => (
+                  <Animated.View key={name} entering={growIn} exiting={slideOutCollapse} layout={glide}>
+                    <View style={s.row}>
+                      {index > 0 ? <Divider /> : null}
+                      <PopIn>
+                        <Avatar name={name} seat={index} />
+                      </PopIn>
+                      <Text style={s.rowName} numberOfLines={1}>
+                        {name}
+                      </Text>
+                      <IconButton icon="x" label={`Remove ${name}`} color={palette.ink3} onPress={() => removePlayer(name)} />
+                    </View>
+                  </Animated.View>
+                ))}
+              </LayoutAnimationConfig>
+            </Group>
+          ) : null}
+        </ScrollView>
+
+        <View style={s.dock}>
+          <Button label="Start game" onPress={handleStart} disabled={roster.length < 2} style={[s.dockButton, roster.length >= 2 && lift]} />
         </View>
-
-        <View style={[s.pad, s.addRow]}>
-          <TextInput
-            ref={addField}
-            value={nameInput}
-            onChangeText={setNameInput}
-            onSubmitEditing={() => addPlayer(nameInput)}
-            onFocus={() => setAddFocused(true)}
-            onBlur={() => setAddFocused(false)}
-            blurOnSubmit={false}
-            placeholder="Player name"
-            placeholderTextColor={palette.ink3}
-            returnKeyType="done"
-            style={[s.field, addFocused && s.fieldFocused]}
-            accessibilityLabel="Player name"
-          />
-          <PressScale onPress={() => addPlayer(nameInput)} style={s.addButton} accessibilityRole="button" accessibilityLabel="Add player" silent>
-            <Feather name="plus" size={16} color={palette.bg} />
-          </PressScale>
-        </View>
-
-        {availableQuickAdd.length > 0 ? (
-          <>
-            <SectionLabel left="Regulars" />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.pills} keyboardShouldPersistTaps="handled">
-              {availableQuickAdd.map((player, index) => (
-                <PressScale key={player.id} onPress={() => addPlayer(player.name)} style={s.pill} accessibilityRole="button" accessibilityLabel={`Add ${player.name}`} silent>
-                  <Avatar name={player.name} seat={roster.length + index} size="xs" />
-                  <Text style={s.pillText}>{player.name}</Text>
-                </PressScale>
-              ))}
-            </ScrollView>
-          </>
-        ) : null}
-
-        <SectionLabel left="At the table" right={<Odometer value={roster.length} fontSize={11} fontFamily={FONTS.uiSemi} color={palette.ink3} />} />
-        {roster.length === 0 ? <Text style={s.helper}>Add at least 2 players to start.</Text> : null}
-        {roster.length > 0 ? (
-          <Group>
-            <LayoutAnimationConfig skipEntering>
-              {roster.map((name, index) => (
-                <Animated.View key={name} entering={growIn} exiting={slideOutCollapse} layout={glide}>
-                  <View style={s.row}>
-                    {index > 0 ? <Divider /> : null}
-                    <PopIn>
-                      <Avatar name={name} seat={index} />
-                    </PopIn>
-                    <Text style={s.rowName} numberOfLines={1}>
-                      {name}
-                    </Text>
-                    <IconButton icon="x" label={`Remove ${name}`} color={palette.ink3} onPress={() => removePlayer(name)} />
-                  </View>
-                </Animated.View>
-              ))}
-            </LayoutAnimationConfig>
-          </Group>
-        ) : null}
-      </ScrollView>
-
-      <View style={s.dock}>
-        <Button label="Start game" onPress={handleStart} disabled={roster.length < 2} style={[s.dockButton, roster.length >= 2 && lift]} />
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </Peers>
   );
 }
 

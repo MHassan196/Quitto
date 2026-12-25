@@ -9,7 +9,7 @@ import { ACCENT, FELT, FONTS, SIZE, seatColor, themedStyles, usePalette } from "
 import { FeltPanel } from "@/components/Felt";
 import PlayingCard, { ACE_OF_SPADES, GREEN_BACK } from "@/components/PlayingCard";
 import { riseIn } from "@/components/transitions";
-import { Avatar, Button, Divider, Group, NavBar, SectionLabel, useLift } from "@/components/ui";
+import { Avatar, Button, Divider, Group, NavBar, SectionLabel, useLift, Peers } from "@/components/ui";
 
 const FAN = [
   { r: -18, x: -54, y: 10 },
@@ -52,64 +52,66 @@ export default function GameOverScreen() {
   }
 
   return (
-    <SafeAreaView style={s.safeArea}>
-      <NavBar title="Game over" />
-      <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
-        <FeltPanel style={s.hero} radius={20}>
-          <View style={s.fan}>
-            {FAN.map((c, i) => (
-              <PlayingCard
-                key={i}
-                card={GREEN_BACK}
-                width={CARD_W}
-                style={[s.fanCard, { transform: [{ rotate: `${c.r}deg` }, { translateX: c.x }, { translateY: c.y }] }]}
-              />
-            ))}
-            <PlayingCard card={ACE_OF_SPADES} width={CARD_W} style={[s.fanCard, { transform: [{ rotate: "-1deg" }] }]} />
-            {winner ? <Avatar name={winner.player_name} seat={winner.sort_order} ringColor={FELT.felt} style={s.badge} /> : null}
-          </View>
-          <Text style={s.title} numberOfLines={1} accessibilityRole="header">
-            {winner?.player_name ?? "Game over"}
-          </Text>
-          <Text style={s.subtitle}>
-            Wins the table · {roundCount} round{roundCount === 1 ? "" : "s"} played
-          </Text>
-        </FeltPanel>
+    <Peers names={players.map((p) => p.player_name)}>
+      <SafeAreaView style={s.safeArea}>
+        <NavBar title="Game over" />
+        <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
+          <FeltPanel style={s.hero} radius={20}>
+            <View style={s.fan}>
+              {FAN.map((c, i) => (
+                <PlayingCard
+                  key={i}
+                  card={GREEN_BACK}
+                  width={CARD_W}
+                  style={[s.fanCard, { transform: [{ rotate: `${c.r}deg` }, { translateX: c.x }, { translateY: c.y }] }]}
+                />
+              ))}
+              <PlayingCard card={ACE_OF_SPADES} width={CARD_W} style={[s.fanCard, { transform: [{ rotate: "-1deg" }] }]} />
+              {winner ? <Avatar name={winner.player_name} seat={winner.sort_order} ringColor={FELT.felt} style={s.badge} /> : null}
+            </View>
+            <Text style={s.title} numberOfLines={1} accessibilityRole="header">
+              {winner?.player_name ?? "Game over"}
+            </Text>
+            <Text style={s.subtitle}>
+              Wins the table · {roundCount} round{roundCount === 1 ? "" : "s"} played
+            </Text>
+          </FeltPanel>
 
-        <SectionLabel left="Final standings" />
-        <Group>
-          {standings.map((player, index) => {
-            const isWinner = player.id === winner?.id;
-            const score = player.final_score ?? player.running_total;
-            return (
-              <Animated.View key={player.id} entering={riseIn(200 + index * 60)} style={s.row}>
-                {index > 0 ? <Divider /> : null}
-                <Text style={[s.rank, index === 0 && { color: ACCENT.amber }]}>{index + 1}</Text>
-                <Avatar name={player.player_name} seat={player.sort_order} />
-                <View style={s.main}>
-                  <Text style={s.name} numberOfLines={1}>
-                    {player.player_name}
-                  </Text>
-                  {isWinner ? (
-                    <View style={s.bar}>
-                      <View style={[s.barFill, { width: `${laneProgress(score) * 100}%`, backgroundColor: seatColor(player.sort_order) }]} />
-                    </View>
-                  ) : (
-                    <Text style={s.caption}>Out · round {player.eliminated_at_round}</Text>
-                  )}
-                </View>
-                <Text style={[s.score, { color: isWinner ? palette.ink : ACCENT.red }]}>{score}</Text>
-              </Animated.View>
-            );
-          })}
-        </Group>
-      </ScrollView>
+          <SectionLabel left="Final standings" />
+          <Group>
+            {standings.map((player, index) => {
+              const isWinner = player.id === winner?.id;
+              const score = player.final_score ?? player.running_total;
+              return (
+                <Animated.View key={player.id} entering={riseIn(200 + index * 60)} style={s.row}>
+                  {index > 0 ? <Divider /> : null}
+                  <Text style={[s.rank, index === 0 && { color: ACCENT.amber }]}>{index + 1}</Text>
+                  <Avatar name={player.player_name} seat={player.sort_order} />
+                  <View style={s.main}>
+                    <Text style={s.name} numberOfLines={1}>
+                      {player.player_name}
+                    </Text>
+                    {isWinner ? (
+                      <View style={s.bar}>
+                        <View style={[s.barFill, { width: `${laneProgress(score) * 100}%`, backgroundColor: seatColor(player.sort_order) }]} />
+                      </View>
+                    ) : (
+                      <Text style={s.caption}>Out · round {player.eliminated_at_round}</Text>
+                    )}
+                  </View>
+                  <Text style={[s.score, { color: isWinner ? palette.ink : ACCENT.red }]}>{score}</Text>
+                </Animated.View>
+              );
+            })}
+          </Group>
+        </ScrollView>
 
-      <View style={s.dock}>
-        <Button icon="home" variant="secondary" onPress={() => router.push("/")} style={[s.home, lift]} />
-        <Button label="Rematch" icon="rotate-ccw" onPress={handleRematch} style={[s.rematch, lift]} />
-      </View>
-    </SafeAreaView>
+        <View style={s.dock}>
+          <Button icon="home" variant="secondary" onPress={() => router.push("/")} style={[s.home, lift]} />
+          <Button label="Rematch" icon="rotate-ccw" onPress={handleRematch} style={[s.rematch, lift]} />
+        </View>
+      </SafeAreaView>
+    </Peers>
   );
 }
 

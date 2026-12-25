@@ -67,6 +67,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="new-game" options={{ presentation: "modal" }} />
+        <Stack.Screen name="summary" />
         <Stack.Screen name="game/[id]/index" />
         <Stack.Screen name="game/[id]/history" />
         <Stack.Screen name="game/[id]/game-over" options={{ animation: "fade" }} />

@@ -27,7 +27,7 @@ import PenaltyTakeover, { PenaltyInfo, Rect } from "@/components/PenaltyTakeover
 import PlayerBoardRow, { RowEffect } from "@/components/PlayerBoardRow";
 import { GREEN_BACK } from "@/components/PlayingCard";
 import { dimCollapse, glide, riseIn } from "@/components/transitions";
-import { Avatar, Button, IconButton, NavBar, PressScale, SectionLabel, useLift } from "@/components/ui";
+import { Avatar, Button, IconButton, NavBar, PressScale, SectionLabel, useLift, Peers } from "@/components/ui";
 import WinnerTakeover from "@/components/WinnerTakeover";
 
 interface Flight {
@@ -411,156 +411,158 @@ export default function GameBoardScreen() {
   const muckCount = 2 * players.filter((p) => p.is_eliminated && !dying.includes(p.id)).length;
 
   return (
-    <SafeAreaView style={s.safeArea}>
-      <View ref={rootRef} collapsable={false} style={s.root}>
-        <Animated.View style={[s.board, boardStyle]}>
-          <NavBar
-            left={<IconButton icon="chevron-left" label="Home" onPress={() => router.push("/")} />}
-            title={title}
-            subtitle={renaming ? undefined : game.status === "active" ? "Live" : "Completed"}
-            right={
-              renaming ? (
-                <IconButton icon="check" label="Save name" onPress={commitRename} />
-              ) : (
-                <>
-                  <IconButton icon="clock" label="History" onPress={() => router.push(`/game/${id}/history`)} />
-                  <IconButton icon="more-horizontal" label="More" onPress={() => setMenuOpen(true)} />
-                </>
-              )
-            }
-          />
+    <Peers names={players.map((p) => p.player_name)}>
+      <SafeAreaView style={s.safeArea}>
+        <View ref={rootRef} collapsable={false} style={s.root}>
+          <Animated.View style={[s.board, boardStyle]}>
+            <NavBar
+              left={<IconButton icon="chevron-left" label="Home" onPress={() => router.push("/")} />}
+              title={title}
+              subtitle={renaming ? undefined : game.status === "active" ? "Live" : "Completed"}
+              right={
+                renaming ? (
+                  <IconButton icon="check" label="Save name" onPress={commitRename} />
+                ) : (
+                  <>
+                    <IconButton icon="clock" label="History" onPress={() => router.push(`/game/${id}/history`)} />
+                    <IconButton icon="more-horizontal" label="More" onPress={() => setMenuOpen(true)} />
+                  </>
+                )
+              }
+            />
 
-          <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
-            <FeltPanel style={s.felt}>
-              <View style={s.feltTop}>
-                <View style={s.feltLeft}>
-                  <Text style={s.kicker}>ROUND</Text>
-                  <View style={s.bigRow}>
-                    <Odometer value={roundCount} fontSize={34} fontFamily={FONTS.display} color={FELT.text} letterSpacing={-1.36} />
-                    <View style={s.stillIn}>
-                      <Odometer value={active.length + dying.length} fontSize={11.5} fontFamily={FONTS.uiSemi} color={FELT.text} />
-                      <Text style={s.stillInText}> of {players.length} still in</Text>
+            <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
+              <FeltPanel style={s.felt}>
+                <View style={s.feltTop}>
+                  <View style={s.feltLeft}>
+                    <Text style={s.kicker}>ROUND</Text>
+                    <View style={s.bigRow}>
+                      <Odometer value={roundCount} fontSize={34} fontFamily={FONTS.display} color={FELT.text} letterSpacing={-1.36} />
+                      <View style={s.stillIn}>
+                        <Odometer value={active.length + dying.length} fontSize={11.5} fontFamily={FONTS.uiSemi} color={FELT.text} />
+                        <Text style={s.stillInText}> of {players.length} still in</Text>
+                      </View>
                     </View>
                   </View>
+                  <Muck ref={muckRef} count={muckCount} />
+                  <Deck ref={deckRef} />
                 </View>
-                <Muck ref={muckRef} count={muckCount} />
-                <Deck ref={deckRef} />
+                <Lanes
+                  raceIn
+                  pulseKey={pulseKey}
+                  lanes={players.map((p) => ({
+                    id: p.id,
+                    name: p.player_name,
+                    seat: p.sort_order,
+                    value: displayScore(p),
+                    out: p.is_eliminated === 1
+                  }))}
+                />
+              </FeltPanel>
+
+              <SectionLabel left="Players" right="Last round" />
+              <View style={s.group}>
+                {inRows.map((p, index) => {
+                  const last = lastRound[p.id] ?? null;
+                  const score = displayScore(p);
+                  const isDying = dying.includes(p.id);
+                  const caption = playerStatusCaption({
+                    isLowest: p.id === leaderId,
+                    runningTotal: p.running_total,
+                    roundsPlayed: roundCount,
+                    last
+                  });
+                  return (
+                    <Animated.View key={p.id} entering={riseIn(150 + index * 50)} exiting={dimCollapse} layout={glide}>
+                      <PlayerBoardRow
+                        ref={(view) => {
+                          rowRefs.current[p.id] = view;
+                        }}
+                        name={p.player_name}
+                        seat={p.sort_order}
+                        score={score}
+                        last={lastRoundLabel(last)}
+                        lastTone={
+                          isDying || (last && isFailedQuit(last)) ? "danger" : last?.snappedBack ? "snap" : last?.delta === 0 ? "zero" : "plain"
+                        }
+                        scoreTone={score > ELIMINATION_THRESHOLD ? "danger" : held[p.id] !== undefined ? "snap" : "plain"}
+                        isLeader={p.id === leaderId}
+                        caption={isDying ? `Out · final ${score}` : caption.text}
+                        captionTone={isDying ? "danger" : caption.tone}
+                        first={index === 0}
+                        dimmed={isDying}
+                        effect={effects[p.id] ?? null}
+                      />
+                    </Animated.View>
+                  );
+                })}
               </View>
-              <Lanes
-                raceIn
-                pulseKey={pulseKey}
-                lanes={players.map((p) => ({
-                  id: p.id,
-                  name: p.player_name,
-                  seat: p.sort_order,
-                  value: displayScore(p),
-                  out: p.is_eliminated === 1
-                }))}
+
+              {outRows.map((p) => (
+                <Animated.View key={p.id} entering={FadeInDown.duration(500)} style={s.outRow}>
+                  <Avatar name={p.player_name} seat={p.sort_order} size="xs" />
+                  <Text style={s.outName} numberOfLines={1}>
+                    {p.player_name} · out in round {p.eliminated_at_round}
+                  </Text>
+                  <Text style={s.outScore}>{p.final_score ?? p.running_total}</Text>
+                </Animated.View>
+              ))}
+            </ScrollView>
+
+            <View style={s.dock}>
+              <PressScale
+                onPress={() => !busy && handleUndo()}
+                disabled={roundCount === 0}
+                style={[s.undo, lift, roundCount === 0 && s.undoOff]}
+                accessibilityRole="button"
+                accessibilityLabel="Undo last round"
+                accessibilityState={{ disabled: roundCount === 0 }}
+              >
+                <Animated.View style={spinStyle}>
+                  <Feather name="rotate-ccw" size={18} color={palette.ink} />
+                </Animated.View>
+              </PressScale>
+              <Button
+                label={`Add round ${roundCount + 1}`}
+                icon="plus"
+                onPress={() => !busy && setSheetVisible(true)}
+                style={[s.addRound, lift]}
               />
-            </FeltPanel>
-
-            <SectionLabel left="Players" right="Last round" />
-            <View style={s.group}>
-              {inRows.map((p, index) => {
-                const last = lastRound[p.id] ?? null;
-                const score = displayScore(p);
-                const isDying = dying.includes(p.id);
-                const caption = playerStatusCaption({
-                  isLowest: p.id === leaderId,
-                  runningTotal: p.running_total,
-                  roundsPlayed: roundCount,
-                  last
-                });
-                return (
-                  <Animated.View key={p.id} entering={riseIn(150 + index * 50)} exiting={dimCollapse} layout={glide}>
-                    <PlayerBoardRow
-                      ref={(view) => {
-                        rowRefs.current[p.id] = view;
-                      }}
-                      name={p.player_name}
-                      seat={p.sort_order}
-                      score={score}
-                      last={lastRoundLabel(last)}
-                      lastTone={
-                        isDying || (last && isFailedQuit(last)) ? "danger" : last?.snappedBack ? "snap" : last?.delta === 0 ? "zero" : "plain"
-                      }
-                      scoreTone={score > ELIMINATION_THRESHOLD ? "danger" : held[p.id] !== undefined ? "snap" : "plain"}
-                      isLeader={p.id === leaderId}
-                      caption={isDying ? `Out · final ${score}` : caption.text}
-                      captionTone={isDying ? "danger" : caption.tone}
-                      first={index === 0}
-                      dimmed={isDying}
-                      effect={effects[p.id] ?? null}
-                    />
-                  </Animated.View>
-                );
-              })}
             </View>
+          </Animated.View>
 
-            {outRows.map((p) => (
-              <Animated.View key={p.id} entering={FadeInDown.duration(500)} style={s.outRow}>
-                <Avatar name={p.player_name} seat={p.sort_order} size="xs" />
-                <Text style={s.outName} numberOfLines={1}>
-                  {p.player_name} · out in round {p.eliminated_at_round}
-                </Text>
-                <Text style={s.outScore}>{p.final_score ?? p.running_total}</Text>
-              </Animated.View>
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            {flights.map((f) => (
+              <FlyingCard key={f.key} card={GREEN_BACK} frames={f.frames} width={f.width} duration={f.duration} delay={f.delay} easing={f.easing} />
             ))}
-          </ScrollView>
-
-          <View style={s.dock}>
-            <PressScale
-              onPress={() => !busy && handleUndo()}
-              disabled={roundCount === 0}
-              style={[s.undo, lift, roundCount === 0 && s.undoOff]}
-              accessibilityRole="button"
-              accessibilityLabel="Undo last round"
-              accessibilityState={{ disabled: roundCount === 0 }}
-            >
-              <Animated.View style={spinStyle}>
-                <Feather name="rotate-ccw" size={18} color={palette.ink} />
-              </Animated.View>
-            </PressScale>
-            <Button
-              label={`Add round ${roundCount + 1}`}
-              icon="plus"
-              onPress={() => !busy && setSheetVisible(true)}
-              style={[s.addRound, lift]}
-            />
           </View>
-        </Animated.View>
-
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {flights.map((f) => (
-            <FlyingCard key={f.key} card={GREEN_BACK} frames={f.frames} width={f.width} duration={f.duration} delay={f.delay} easing={f.easing} />
-          ))}
+          <Toast message={toast} onHidden={() => setToast(null)} />
+          {penalty ? <PenaltyTakeover key={penalty.key} info={penalty.info} recede={recede} onLand={penalty.onLand} onDone={penalty.onDone} /> : null}
         </View>
-        <Toast message={toast} onHidden={() => setToast(null)} />
-        {penalty ? <PenaltyTakeover key={penalty.key} info={penalty.info} recede={recede} onLand={penalty.onLand} onDone={penalty.onDone} /> : null}
-      </View>
 
-      <IslandAlert message={alert} />
-      {winner ? (
-        <WinnerTakeover name={winner.name} seat={winner.seat} rounds={winner.rounds} onContinue={() => router.replace(`/game/${id}/game-over`)} />
-      ) : null}
+        <IslandAlert message={alert} />
+        {winner ? (
+          <WinnerTakeover name={winner.name} seat={winner.seat} rounds={winner.rounds} onContinue={() => router.replace(`/game/${id}/game-over`)} />
+        ) : null}
 
-      <AddRoundSheet
-        visible={sheetVisible}
-        onClose={() => setSheetVisible(false)}
-        roundNumber={roundCount + 1}
-        activePlayers={sheetPlayers}
-        seats={seats}
-        onSave={handleSaveRound}
-      />
-      <ActionSheet
-        visible={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        actions={[
-          { label: "Rename game", onPress: startRename },
-          { label: "Delete game", destructive: true, onPress: confirmDelete }
-        ]}
-      />
-    </SafeAreaView>
+        <AddRoundSheet
+          visible={sheetVisible}
+          onClose={() => setSheetVisible(false)}
+          roundNumber={roundCount + 1}
+          activePlayers={sheetPlayers}
+          seats={seats}
+          onSave={handleSaveRound}
+        />
+        <ActionSheet
+          visible={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          actions={[
+            { label: "Rename game", onPress: startRename },
+            { label: "Delete game", destructive: true, onPress: confirmDelete }
+          ]}
+        />
+      </SafeAreaView>
+    </Peers>
   );
 }
 

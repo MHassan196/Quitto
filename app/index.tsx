@@ -9,7 +9,7 @@ import { firstName } from "@/lib/format";
 import { FONTS, SIZE, themedStyles, usePalette } from "@/lib/theme";
 import GameCard from "@/components/GameCard";
 import PlayingCard, { ACE_OF_SPADES, GREEN_BACK, QUEEN_OF_HEARTS, RED_BACK } from "@/components/PlayingCard";
-import { Avatar, Button, Divider, Group, PressScale, SectionLabel, useLift } from "@/components/ui";
+import { Avatar, Button, Divider, Group, IconButton, Peers, PressScale, SectionLabel, useLift } from "@/components/ui";
 import { glide, slideOutCollapse } from "@/components/transitions";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -47,10 +47,15 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={s.safeArea} edges={["top"]}>
       <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
-        <Text style={s.date}>{todayLabel(new Date())}</Text>
-        <Text style={s.title} accessibilityRole="header">
-          Quitto
-        </Text>
+        <View style={s.header}>
+          <View>
+            <Text style={s.date}>{todayLabel(new Date())}</Text>
+            <Text style={s.title} accessibilityRole="header">
+              Quitto
+            </Text>
+          </View>
+          {isEmpty ? null : <IconButton icon="bar-chart-2" label="Summary of all games" onPress={() => router.push("/summary")} />}
+        </View>
 
         {isEmpty ? <EmptyHand /> : null}
 
@@ -97,33 +102,35 @@ function GameRow({ game, first, onPress }: { game: GameSummary; first: boolean; 
 
   return (
     <Animated.View exiting={slideOutCollapse} layout={glide}>
-      <PressScale onPress={onPress} scale={0.98} silent style={s.row} accessibilityRole="button" accessibilityLabel={game.name}>
-        {first ? null : <Divider />}
-        {isLive ? (
-          <View style={s.stack}>
-            {game.player_names.slice(0, 3).map((name, seat) => (
-              <Avatar key={`${name}-${seat}`} name={name} seat={seat} size="xs" ringColor={palette.sf} style={seat > 0 ? s.stacked : undefined} />
-            ))}
+      <Peers names={game.player_names}>
+        <PressScale onPress={onPress} scale={0.98} silent style={s.row} accessibilityRole="button" accessibilityLabel={game.name}>
+          {first ? null : <Divider />}
+          {isLive ? (
+            <View style={s.stack}>
+              {game.player_names.slice(0, 3).map((name, seat) => (
+                <Avatar key={`${name}-${seat}`} name={name} seat={seat} size="xs" ringColor={palette.sf} style={seat > 0 ? s.stacked : undefined} />
+              ))}
+            </View>
+          ) : (
+            <View style={s.ace}>
+              <PlayingCard card={ACE_OF_SPADES} width={22} />
+            </View>
+          )}
+          <View style={s.rowText}>
+            <Text style={s.rowTitle} numberOfLines={1}>
+              {game.name}
+            </Text>
+            <Text style={s.rowSub} numberOfLines={1}>
+              {subtitle}
+            </Text>
           </View>
-        ) : (
-          <View style={s.ace}>
-            <PlayingCard card={ACE_OF_SPADES} width={22} />
-          </View>
-        )}
-        <View style={s.rowText}>
-          <Text style={s.rowTitle} numberOfLines={1}>
-            {game.name}
-          </Text>
-          <Text style={s.rowSub} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        </View>
-        {isLive || !game.winner_name ? (
-          <Feather name="chevron-right" size={15} color={palette.ink3} />
-        ) : (
-          <Avatar name={game.winner_name} seat={winnerSeat} size="xs" />
-        )}
-      </PressScale>
+          {isLive || !game.winner_name ? (
+            <Feather name="chevron-right" size={15} color={palette.ink3} />
+          ) : (
+            <Avatar name={game.winner_name} seat={winnerSeat} size="xs" />
+          )}
+        </PressScale>
+      </Peers>
     </Animated.View>
   );
 }
@@ -153,6 +160,7 @@ const useStyles = themedStyles((p) =>
   StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: p.bg },
     scrollContent: { paddingBottom: 120 },
+    header: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", paddingRight: 10 },
     date: { paddingTop: 8, paddingHorizontal: 20, fontFamily: FONTS.ui, fontSize: 12.5, color: p.ink3 },
     title: { paddingTop: 2, paddingHorizontal: 20, fontFamily: FONTS.display, fontSize: 28, letterSpacing: -0.98, color: p.ink },
     fab: { position: "absolute", right: SIZE.pageX, bottom: 24 },

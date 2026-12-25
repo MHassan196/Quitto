@@ -1,11 +1,69 @@
 import { ELIMINATION_THRESHOLD, FAILED_QUIT_PENALTY, SNAP_BACK_VALUE } from "./scoring";
 
-/** "Aayan Hussain" -> "AH" for avatar chips */
-export function initials(name: string): string {
+/** "Aayan Hussain" -> "AH", "Hassan" -> "HA": the plain two-letter form. */
+function baseInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+const nameKey = (name: string) => name.trim().toLowerCase();
+const letters = (name: string) => Array.from(name.trim().toUpperCase().replace(/\s+/g, ""));
+
+/**
+ * Two-letter initials for every name, unique within the set. Names keep
+ * their plain initials unless they clash; clashing names take their first
+ * letter plus the first letter where they differ, so "Hassan" and
+ * "Hasnain" (both "HA") become "HS" and "HN". Names are sorted first, so
+ * the same set always gives the same answer whatever order it comes in.
+ */
+export function initialsMap(names: readonly string[]): Map<string, string> {
+  const unique = [...new Map(names.filter((n) => n.trim()).map((n) => [nameKey(n), n])).values()].sort((a, b) =>
+    nameKey(a).localeCompare(nameKey(b))
+  );
+  const result = new Map<string, string>();
+  const byBase = new Map<string, string[]>();
+  for (const name of unique) {
+    const base = baseInitials(name);
+    byBase.set(base, [...(byBase.get(base) ?? []), name]);
+  }
+
+  const used = new Set<string>();
+  for (const [base, group] of byBase) {
+    if (group.length === 1) {
+      result.set(nameKey(group[0]), base);
+      used.add(base);
+    }
+  }
+
+  for (const group of byBase.values()) {
+    if (group.length === 1) continue;
+    const spelled = group.map(letters);
+    group.forEach((name, i) => {
+      const mine = spelled[i];
+      let pick: string | null = null;
+      for (let at = 1; at < mine.length && !pick; at++) {
+        const differs = spelled.every((other, j) => j === i || other[at] !== mine[at]);
+        const candidate = mine[0] + mine[at];
+        if (differs && !used.has(candidate)) pick = candidate;
+      }
+      // Fall back to a number when no single letter tells them apart ("Ann" / "Anna").
+      for (let n = 1; !pick; n++) {
+        const candidate = `${mine[0] ?? "?"}${n}`;
+        if (!used.has(candidate)) pick = candidate;
+      }
+      result.set(nameKey(name), pick);
+      used.add(pick);
+    });
+  }
+  return result;
+}
+
+/** Avatar initials for `name`, kept distinct from the other names at the same table. */
+export function initials(name: string, peers: readonly string[] = []): string {
+  if (peers.length === 0) return baseInitials(name);
+  return initialsMap([name, ...peers]).get(nameKey(name)) ?? baseInitials(name);
 }
 
 /** First name only, for compact row labels */
